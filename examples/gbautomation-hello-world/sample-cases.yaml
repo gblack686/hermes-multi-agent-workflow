@@ -1,0 +1,60 @@
+client-followup:
+  config: examples/gbautomation-hello-world/client-followup.triage.yaml
+  slug: fish-portal-freshness-followup
+  title: Fish Group follow-up on portal data freshness
+  claim: Michael asked whether the Piermont portal can show clearer freshness status for imported data.
+  sources:
+    - second-brain/clients/fish-group/profile.md
+    - second-brain/intelligence/transcripts/fish-group-session.md
+  classification: reply_needed
+  score_breakdown:
+    client_impact: 27
+    urgency: 14
+    evidence_confidence: 18
+    revenue_or_retention_value: 11
+    effort_fit: 13
+  body: |
+    Michael needs a concise follow-up on data freshness in the Piermont portal.
+    The useful first artifact is a client-safe email draft that acknowledges the
+    request, states what will be checked, and avoids promising a ship date.
+
+tac-build-intake:
+  config: examples/gbautomation-hello-world/tac-build-intake.triage.yaml
+  slug: mall-scanner-retry-visibility
+  title: Add retry visibility to The Mall scanner queue
+  claim: Recent scanner work needs a build-ready ticket for retry state visibility and validation.
+  sources:
+    - second-brain/clients/the-mall/profile.md
+    - second-brain/intelligence/decisions/2026-05-30-mall-scanner.md
+  classification: ready_for_tac
+  score_breakdown:
+    outcome_clarity: 23
+    acceptance_criteria_quality: 18
+    business_impact: 17
+    implementation_feasibility: 18
+    tac_fit: 15
+  body: |
+    The Mall scanner already has queue infrastructure. The next TAC-ready slice
+    is to expose retry state clearly enough that a worker or operator can tell
+    whether a scrape failed transiently, needs manual review, or completed.
+
+ops-monitor:
+  config: examples/gbautomation-hello-world/ops-monitor.triage.yaml
+  slug: langfuse-missing-attribution-runbook
+  title: Add runbook coverage for missing Langfuse attribution
+  claim: Recent telemetry reviews show missing project and harness attribution should have an operator runbook.
+  sources:
+    - second-brain/resources/skills/check-langfuse-logs/SKILL.md
+    - second-brain/intelligence/decisions/2026-05-31-trace-attribution.md
+  classification: runbook_gap
+  score_breakdown:
+    recurrence: 22
+    blast_radius: 18
+    client_visibility: 10
+    fix_feasibility: 14
+    observability_value: 15
+  body: |
+    Missing attribution is not always client-visible, but it weakens debugging
+    and cost reports. The hello-world output should route to a runbook patch
+    rather than an immediate code change.
+

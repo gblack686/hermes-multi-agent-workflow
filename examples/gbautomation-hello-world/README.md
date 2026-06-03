@@ -55,6 +55,22 @@ python -m cli.triage --config examples/gbautomation-hello-world/ops-monitor.tria
 python -m unittest discover -s tests
 ```
 
+## Generate Reports
+
+The hello-world runner works without a live Hermes board. It loads
+`sample-cases.yaml`, applies the sample score/classification for each pipeline,
+and writes deterministic Markdown reports.
+
+```bash
+python examples/gbautomation-hello-world/scripts/run_hello_world.py
+```
+
+Outputs:
+
+- `outputs/client-followup.md`
+- `outputs/tac-build-intake.md`
+- `outputs/ops-monitor.md`
+
 ## Next Build Targets
 
 1. Turn one example into the repo-root `triage.yaml` for a real pilot board.
@@ -62,4 +78,3 @@ python -m unittest discover -s tests
 3. Add domain tests for the chosen route values and threshold behavior.
 4. Add GBA tracing around CLI/runtime entrypoints with `resources/lib/tracing.py`
    when vendoring this into the GBAutomation workspace.
-
