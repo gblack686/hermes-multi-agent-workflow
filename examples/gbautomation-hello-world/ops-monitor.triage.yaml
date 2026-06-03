@@ -1,0 +1,113 @@
+name: gba-ops-monitor
+board: gba-ops-monitor
+workspace_root: ./work/gba-ops-monitor
+cost_gate_usd: 2
+
+sources:
+  - id: langfuse
+    profile: gba_observability_scout
+    skill: gba-langfuse-scout
+    schedule: "5 * * * *"
+    query: |
+      Review recent Langfuse and harness telemetry summaries for recurring
+      failures, tool gaps, high-cost loops, and missing trace attribution.
+  - id: openclaw
+    profile: gba_openclaw_scout
+    skill: gba-openclaw-health-scout
+    schedule: "35 * * * *"
+    query: |
+      Review OpenClaw/Hermes runtime health notes for stuck queues, failed
+      crons, delivery failures, and client-visible agent issues.
+
+item_schema:
+  fields:
+    - title
+    - claim
+    - sources
+    - affected_system
+    - affected_client
+    - observed_failure
+    - recurrence
+    - user_visible
+    - risk_notes
+
+dedup:
+  method: token-cosine
+  duplicate_threshold: 0.68
+  possible_threshold: 0.46
+
+rubric:
+  threshold: 65
+  dimensions:
+    - {key: recurrence, max: 25, hint: "repeat failure or likely to recur"}
+    - {key: blast_radius, max: 25, hint: "number of clients/systems or severity of failure"}
+    - {key: client_visibility, max: 20, hint: "client-facing or delivery-impacting"}
+    - {key: fix_feasibility, max: 15, hint: "clear likely fix or mitigation"}
+    - {key: observability_value, max: 15, hint: "improves future detection or trace attribution"}
+
+research_lanes:
+  role: researcher
+  lanes:
+    - verify_signal
+    - inspect_recent_history
+    - classify_operational_response
+  classifier_lane: classify_operational_response
+
+route:
+  classifier: classify_operational_response.response_type
+  map:
+    transient_noise: shelve
+    recurring_internal: ops_fix
+    runbook_gap: runbook_fix
+    client_visible: client_update
+
+paths:
+  ops_fix:
+    prep:
+      - {stage: isolate_fix_scope, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/ops_fix.md}
+    fulfill:
+      - {stage: draft_fix_plan, role: builder}
+      - {stage: validation_plan, role: tester}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: ops-fixes
+    scope_rails: examples/gbautomation-hello-world/templates/rails/ops_fix.md
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/ops_fix.md
+
+  runbook_fix:
+    prep:
+      - {stage: find_runbook_owner, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/runbook_fix.md}
+    fulfill:
+      - {stage: draft_runbook_patch, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: runbook-fixes
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/runbook_fix.md
+
+  client_update:
+    prep:
+      - {stage: summarize_client_impact, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/client_update.md}
+    fulfill:
+      - {stage: draft_client_update, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: client-updates
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/client_update.md
+
+  shelve:
+    auto: true
+
+roles:
+  orchestrator: gba_orchestrator
+  researcher: gba_researcher
+  analyst: gba_analyst
+  builder: gba_ops_builder
+  tester: gba_ops_tester
+  writer: gba_writer
+
+gate:
+  channel: telegram
+  approve: [approve]
+  shelve: [shelve, "reject the rest"]
+  modify: [modify]
+

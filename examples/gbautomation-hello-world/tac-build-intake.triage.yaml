@@ -1,0 +1,114 @@
+name: gba-tac-build-intake
+board: gba-tac-build-intake
+workspace_root: ./work/gba-tac-build-intake
+cost_gate_usd: 3
+
+sources:
+  - id: linear
+    profile: gba_linear_scout
+    skill: gba-linear-build-scout
+    schedule: "*/30 * * * *"
+    query: |
+      Review Linear build labels, backlog mirrors, and client task files for
+      automation work that might belong in the TAC build lane. Prefer items with
+      acceptance criteria, repo/path context, and a clear user-facing outcome.
+  - id: vault_tasks
+    profile: gba_task_scout
+    skill: gba-task-file-build-scout
+    schedule: "15 9 * * 1-5"
+    query: |
+      Review second-brain task files for repeated manual work, blocked client
+      delivery, or explicit build requests. Skip broad strategy notes.
+
+item_schema:
+  fields:
+    - title
+    - claim
+    - sources
+    - client_slug
+    - repo_hint
+    - desired_behavior
+    - acceptance_criteria
+    - dependencies
+    - risk_notes
+
+dedup:
+  method: token-cosine
+  duplicate_threshold: 0.70
+  possible_threshold: 0.48
+
+rubric:
+  threshold: 70
+  dimensions:
+    - {key: outcome_clarity, max: 25, hint: "specific user-visible behavior or deliverable"}
+    - {key: acceptance_criteria_quality, max: 20, hint: "testable success conditions are present"}
+    - {key: business_impact, max: 20, hint: "client delivery, revenue, retention, or operational leverage"}
+    - {key: implementation_feasibility, max: 20, hint: "likely buildable with known repos/tools"}
+    - {key: tac_fit, max: 15, hint: "fits GBA TAC routing and validation workflow"}
+
+research_lanes:
+  role: researcher
+  lanes:
+    - verify_requirements
+    - inspect_existing_systems
+    - classify_build_readiness
+  classifier_lane: classify_build_readiness
+
+route:
+  classifier: classify_build_readiness.readiness
+  map:
+    ready_for_tac: tac_ticket
+    needs_scoping: scoping_note
+    needs_client_clarification: client_followup
+    duplicate_or_low_value: shelve
+
+paths:
+  tac_ticket:
+    prep:
+      - {stage: create_build_brief, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/tac_ticket.md}
+    fulfill:
+      - {stage: write_linear_tac_spec, role: builder}
+      - {stage: validation_plan, role: tester}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: tac-tickets
+    scope_rails: examples/gbautomation-hello-world/templates/rails/tac_build.md
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/tac_ticket.md
+
+  scoping_note:
+    prep:
+      - {stage: identify_missing_requirements, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/scoping_note.md}
+    fulfill:
+      - {stage: draft_scoping_note, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: scoping-notes
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/scoping_note.md
+
+  client_followup:
+    prep:
+      - {stage: prepare_clarifying_questions, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/client_email.md}
+    fulfill:
+      - {stage: draft_client_email, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: client-followups
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/client_email.md
+
+  shelve:
+    auto: true
+
+roles:
+  orchestrator: gba_orchestrator
+  researcher: gba_researcher
+  analyst: gba_analyst
+  builder: gba_tac_builder
+  tester: gba_tac_tester
+  writer: gba_writer
+
+gate:
+  channel: telegram
+  approve: [approve]
+  shelve: [shelve, "reject the rest"]
+  modify: [modify]
+

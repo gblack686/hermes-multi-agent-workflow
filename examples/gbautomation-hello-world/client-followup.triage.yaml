@@ -1,0 +1,110 @@
+name: gba-client-followup
+board: gba-client-followup
+workspace_root: ./work/gba-client-followup
+cost_gate_usd: 2
+
+sources:
+  - id: gmail
+    profile: gba_gmail_scout
+    skill: gba-client-correspondence-scout
+    schedule: "20 * * * *"
+    query: |
+      Review recent client correspondence for concrete follow-up opportunities:
+      unanswered questions, promised deliverables, pricing/scope changes, and
+      client-visible blockers. Emit only items with a source link or note path.
+  - id: sessions
+    profile: gba_session_scout
+    skill: gba-session-notes-scout
+    schedule: "10 8 * * 1-5"
+    query: |
+      Review recent session notes and transcripts for action items that need a
+      client response, next-session agenda item, or proposal. Skip vague ideas.
+
+item_schema:
+  fields:
+    - title
+    - claim
+    - sources
+    - client_slug
+    - pipeline_phase
+    - requested_outcome
+    - urgency
+    - business_impact
+    - risk_notes
+
+dedup:
+  method: token-cosine
+  duplicate_threshold: 0.66
+  possible_threshold: 0.44
+
+rubric:
+  threshold: 60
+  dimensions:
+    - {key: client_impact, max: 30, hint: "clear benefit or avoided pain for an active client"}
+    - {key: urgency, max: 20, hint: "time sensitivity, promised date, or active blocker"}
+    - {key: evidence_confidence, max: 20, hint: "specific source, named client, concrete ask"}
+    - {key: revenue_or_retention_value, max: 15, hint: "billing, retention, upsell, or trust impact"}
+    - {key: effort_fit, max: 15, hint: "small enough to draft or scope without a full build cycle"}
+
+research_lanes:
+  role: researcher
+  lanes:
+    - verify_client_context
+    - inspect_recent_history
+    - identify_next_action
+  classifier_lane: identify_next_action
+
+route:
+  classifier: identify_next_action.action_type
+  map:
+    reply_needed: email
+    next_session: agenda
+    scope_change: proposal
+    no_action: shelve
+
+paths:
+  email:
+    prep:
+      - {stage: gather_context, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/client_email.md}
+    fulfill:
+      - {stage: draft_client_email, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: client-emails
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/client_email.md
+
+  agenda:
+    prep:
+      - {stage: summarize_session_context, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/session_agenda.md}
+    fulfill:
+      - {stage: draft_agenda, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: agendas
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/session_agenda.md
+
+  proposal:
+    prep:
+      - {stage: scope_change_analysis, role: analyst}
+    propose: {role: orchestrator, template: examples/gbautomation-hello-world/templates/proposals/scope_proposal.md}
+    fulfill:
+      - {stage: draft_scope_proposal, role: writer}
+      - {stage: final_review, role: orchestrator}
+    workspace_subdir: proposals
+    deliverable_spec: examples/gbautomation-hello-world/templates/specs/scope_proposal.md
+
+  shelve:
+    auto: true
+
+roles:
+  orchestrator: gba_orchestrator
+  researcher: gba_researcher
+  analyst: gba_analyst
+  writer: gba_writer
+
+gate:
+  channel: telegram
+  approve: [approve]
+  shelve: [shelve, "reject the rest"]
+  modify: [modify]
+
